@@ -1,0 +1,120 @@
+/* 顶栏的搜索入口与工具、命令面板、导航角标和最近访问。尺寸取自 signals.css 里的阶梯。 */
+
+/* 键帽：提示就写在用到它的地方。 */
+.key {
+  display: inline-grid; place-items: center; flex: none; min-width: 20px; height: 20px; padding: 0 5px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-mark); background: var(--surface); color: var(--muted);
+  font: 600 11px/1 var(--mono); white-space: nowrap;
+}
+.btn.primary .key {
+  border-color: color-mix(in srgb, var(--on-platform) 38%, transparent);
+  background: color-mix(in srgb, var(--on-platform) 14%, transparent); color: var(--on-platform);
+}
+
+/* 顶栏：栏目名在左，搜索入口居中，右边依次是更新状态、新建、深浅、角色和设置。 */
+.workspace-bar { gap: var(--space-2) var(--space-3); }
+.bar-search {
+  flex: 0 1 400px; min-width: 0; margin-inline: auto; display: flex; align-items: center; gap: var(--space-2);
+  min-height: 34px; padding: 5px 8px 5px 11px; border: 1px solid var(--line-strong); border-radius: var(--radius-control);
+  background: var(--bg); color: var(--faint); font-size: 13px; text-align: left; cursor: pointer;
+}
+.bar-search:hover { border-color: var(--muted); color: var(--muted); }
+.bar-search > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-tools { flex: none; flex-wrap: nowrap; gap: var(--space-2); }
+.bar-create { white-space: nowrap; }
+.bar-create[aria-busy] { opacity: .7; cursor: progress; pointer-events: none; }
+.btn.bar-icon { width: 34px; padding: 0; color: var(--muted); }
+.btn.bar-icon:hover { color: var(--fg); }
+.bar-pulse {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 0; border-radius: var(--radius-control);
+  background: none; color: var(--muted); font-size: 12px; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.bar-pulse:hover { background: var(--surface-2); color: var(--fg); }
+.bar-pulse::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--fill-done); }
+/* 取不到新数据时换颜色，圆点也换成菱形：不靠颜色也分得出来。 */
+.bar-pulse.stale { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+.bar-pulse.stale::before { border-radius: 0; background: var(--warn); transform: rotate(45deg); }
+
+/* 导航角标：等着处理的件数。 */
+.nav-count {
+  flex: none; margin-inline-start: auto; min-width: 20px; padding: 0 6px; border-radius: 999px;
+  background: var(--rail-mark); color: var(--rail-ink); font-size: 11px; font-weight: 700; line-height: 18px;
+  text-align: center; font-variant-numeric: tabular-nums;
+}
+
+/* 最近访问：排在导航下面，跟着导航一起滚。 */
+.rail-recent { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rail-recent:empty { display: none; }
+.rail-recent-row {
+  display: grid; min-width: 0; padding: 5px 10px; border: 0; border-radius: 5px; background: none;
+  color: var(--rail-text); font-size: 12px; line-height: 1.45; text-align: left; cursor: pointer;
+}
+.rail-recent-row:hover { background: var(--rail-hover); }
+.rail-recent-id { font: 11px/1.5 var(--mono); color: var(--rail-subtle); }
+.rail-recent-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 命令面板：贴近顶部，结果变多变少时输入框不跳。一天要开很多次，不加出场动效。 */
+dialog.palette {
+  width: min(620px, calc(100% - 24px)); max-height: min(600px, calc(100vh - 16vh - 24px)); margin-top: 12vh;
+  border-radius: var(--radius-dialog); overflow: hidden;
+}
+dialog.palette[open] { display: flex; flex-direction: column; animation: none !important; }
+dialog.palette::backdrop { animation: none !important; backdrop-filter: none; }
+.palette-input {
+  flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: var(--space-2) 14px;
+  border-bottom: 1px solid var(--line); color: var(--muted);
+}
+.palette-input:focus-within { box-shadow: inset 0 -2px var(--platform); }
+.palette-input input[type="text"] {
+  flex: 1; min-height: 34px; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 16px; outline: 0;
+}
+.palette-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-1) var(--space-2) var(--space-2); scrollbar-width: thin; }
+.palette-group { padding: 10px var(--space-2) var(--space-1); color: var(--muted); font-size: 12px; font-weight: 600; }
+.palette-row {
+  display: flex; align-items: center; gap: 10px; min-height: 38px; padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control); cursor: pointer;
+}
+.palette-row[aria-selected="true"] { background: var(--platform-soft); }
+.palette-lead { flex: 0 0 60px; overflow: hidden; color: var(--muted); font: 12px var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+.palette-lead.word { font-family: var(--font); }
+.palette-title { flex: 1; min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.palette-row[aria-selected="true"] .palette-title { font-weight: 650; }
+.palette-sub { margin-inline-start: var(--space-2); color: var(--muted); font-size: 12px; font-weight: 400; }
+.palette-meta, .palette-keys { flex: none; display: flex; align-items: center; gap: var(--space-1); max-width: 45%; }
+.palette-foot {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--space-4); padding: var(--space-2) 14px;
+  border-top: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 12px;
+}
+.palette-foot > span { display: inline-flex; align-items: center; gap: 6px; }
+.palette-state { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+
+/* 快捷键一览 */
+.keys-list > li { gap: var(--space-3); }
+.keys-combo { flex: 0 0 120px; display: flex; gap: var(--space-1); }
+
+@media (min-width: 621px) {
+  /* 只留图标的侧栏：角标缩到图标右上角，最近访问收起。 */
+  [data-rail="icons"] .section-link { position: relative; }
+  [data-rail="icons"] .nav-count { position: absolute; top: 1px; right: 3px; min-width: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+  [data-rail="icons"] .rail-recent { display: none; }
+}
+@media (max-width: 1180px) {
+  /* 顶栏放不下时先收文字：键帽、设置两个字、新建的字依次让位，入口都还在。 */
+  .bar-create .key, .settings-open span, .signed-role { display: none; }
+}
+@media (max-width: 890px) {
+  .bar-create span { display: none; }
+  .btn.bar-create { width: 34px; padding: 0; }
+  .bar-pulse:not(.stale) { display: none; }
+}
+@media (max-width: 620px) {
+  .rail-recent { display: none; }
+  .bar-search { flex: none; width: 34px; margin-inline: auto 0; padding: 0; justify-content: center; }
+  .bar-search > span, .bar-search .key { display: none; }
+  .workspace-crumb { min-width: 0; overflow: hidden; white-space: nowrap; }
+  dialog.palette { margin-top: 12px; max-height: calc(100dvh - 24px); }
+  .palette-foot > span:not(.palette-state), .palette-keys { display: none; }
+}
+@media (pointer: coarse) {
+  .palette-row { min-height: 44px; }
+}

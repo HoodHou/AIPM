@@ -1,0 +1,36 @@
+/* 问题看板：审核时提出的问题。卡片沿用看板的 .ticket，这里只补它自己的几样。 */
+.issue-filters { row-gap: 8px; }
+.issue-board { grid-template-columns: repeat(var(--lanes, 4), minmax(210px, 1fr)); }
+.issue-card { cursor: default; }
+.issue-card .t { font-size: 14px; line-height: 1.5; }
+.issue-card.is-blocked { border-color: var(--bad, #c2410c); }
+.lane-solved .issue-card { opacity: .78; }
+.lane-solved .issue-card:hover { opacity: 1; }
+.issue-from { display: flex; align-items: baseline; gap: 6px; min-width: 0; width: 100%; padding: 5px 8px; border: 0; border-left: 2px solid var(--line-strong); border-radius: 0 3px 3px 0; background: var(--surface-2); color: var(--muted); font-size: 12px; text-align: left; cursor: pointer; }
+.issue-from:hover { color: var(--fg); border-left-color: var(--platform); }
+.issue-from.none { cursor: default; color: var(--faint); }
+.issue-from-id { flex: none; font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+.issue-from-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.issue-people { gap: 6px; flex-wrap: wrap; }
+.issue-when { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.issue-group .card-title { gap: 8px; flex-wrap: wrap; }
+.issue-group .card-title .linklike { flex: 1 1 14em; min-width: 0; }
+@media (max-width: 720px) {
+  .issue-board { grid-template-columns: repeat(var(--lanes, 4), minmax(230px, 78%)); }
+  .issue-filters .grow { display: none; }
+}
+/* 审核栏多了「提问题」：手机上把按钮收窄一点，还是一行。 */
+@media (max-width: 480px) {
+  .item-actions-do:has(.review-issue) { flex-wrap: nowrap; gap: 4px; }
+  .item-actions-do:has(.review-issue) :is(.btn, summary) { padding-inline: 7px; white-space: nowrap; }
+}
+
+/* 提问题的表单：截图一行，选文件和已选的并排。 */
+.issue-shots { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.issue-shots .att-queue { margin-top: 0; }
+/* 原单上的问题条：有没解决的用琥珀边，都处理完了就淡下去。 */
+.issue-strip { border: 1px solid var(--line); border-left: 3px solid var(--line-strong); border-radius: 4px; background: var(--surface); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.issue-strip.has-open { border-left-color: var(--warn, #b7791f); background: var(--warn-soft, var(--surface)); }
+.issue-strip-head { gap: 10px; }
+.issue-strip .list { margin: 0; }
+.issue-strip li.is-settled { opacity: .6; }

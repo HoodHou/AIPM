@@ -1,0 +1,150 @@
+/* 主项和子项之间的路：子项页顶上的主项条、主项页顶上的子项清单、长页面的本页目录。 */
+
+/* ---- 子项页：主项是谁、第几个、上一个下一个 */
+.family.is-child {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0;
+  padding: 8px 12px 8px 14px; background: var(--surface); border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--platform); border-radius: 8px;
+}
+.family-up { display: flex; align-items: center; gap: 8px; flex: 1 1 320px; min-width: 0; }
+.family-label {
+  flex: none; padding: 1px 7px; border-radius: 3px; background: var(--platform-soft); color: var(--platform);
+  font-size: 12px; font-weight: 700; letter-spacing: .04em;
+}
+.family-parent {
+  display: inline-flex; align-items: baseline; gap: 7px; min-width: 0; color: var(--fg); font-weight: 650;
+}
+.family-parent:hover { color: var(--platform); }
+.family-parent-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.family-step { display: flex; align-items: center; gap: 2px; flex: none; margin-inline-start: auto; }
+.family-step:empty { display: none; }
+.family-step .btn { white-space: nowrap; }
+.family-step a.btn:hover { color: var(--platform); }
+.family-at {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 2px 9px; border-radius: 5px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 12px; cursor: pointer;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.family-at b { color: var(--fg); }
+.family-at:hover, .family-at[aria-expanded="true"] { border-color: var(--platform); color: var(--platform); }
+.family-caret { display: inline-block; font-size: 10px; line-height: 1; transition: transform 140ms var(--ease-out); }
+[aria-expanded="false"] > .family-caret { transform: rotate(-90deg); }
+.family-at[aria-expanded="false"] > .family-caret { transform: none; }
+.family-at[aria-expanded="true"] > .family-caret { transform: rotate(180deg); }
+.family-sibs { flex: 1 1 100%; min-width: 0; padding-top: 8px; border-top: 1px solid var(--line); }
+.family-sibs-head { gap: 8px 12px; padding-bottom: 4px; }
+
+/* ---- 主项页：子项清单 */
+.family.is-parent { gap: 0; padding: 0; }
+.family-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; padding: 12px 18px; }
+.family-toggle {
+  display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 2px 4px 2px 0; border: 0; background: none;
+  color: var(--fg); font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.family-toggle .count { color: var(--faint); font-size: 12px; font-weight: 500; }
+.family-toggle:hover { color: var(--platform); }
+.family-bar { flex: 0 0 140px; width: 140px; height: 8px; }
+.row > .family-bar { flex: 0 0 140px; width: 140px; }
+.spread .s-draft { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.spread .s-dropped { background: var(--line); }
+.family-tally b { color: var(--fg); font-weight: 650; }
+.family-next { min-width: 0; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.family-next a { color: var(--fg); font-weight: 600; }
+.family-add { flex: none; }
+.family-body { display: flex; flex-direction: column; gap: 12px; padding: 0 18px 12px; border-top: 1px solid var(--line); }
+.family-body > .chain, .family-body > .flow { margin-top: 12px; }
+.family-list > li { padding: 7px 0; }
+.family-list > li[aria-current] { background: var(--platform-soft); box-shadow: inset 3px 0 var(--platform); margin-inline: -8px; padding-inline: 8px; border-radius: 4px; border-top-color: transparent; }
+.family-list > li[aria-current] + li { border-top-color: transparent; }
+.family-sib { color: var(--fg); font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.family-sib:hover { color: var(--platform); }
+.family-list .id { flex: 0 0 50px; }
+
+/* ---- 本页目录 */
+.sect-nav {
+  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 2px; min-width: 0;
+  margin-block: -4px; padding: 6px 8px; overflow-x: auto; scrollbar-width: none;
+  background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line);
+}
+.sect-nav::-webkit-scrollbar { display: none; }
+.drawer .sect-nav { top: 53px; margin-inline: -28px; padding-inline: 24px; }
+.sect-link {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 3px 10px;
+  border: 0; border-radius: 5px; background: none; color: var(--muted); font-size: 13px; cursor: pointer; white-space: nowrap;
+}
+.sect-link .count { color: var(--faint); font-size: 11px; }
+.sect-link:hover { background: var(--surface-2); color: var(--fg); }
+.sect-link.on { background: var(--platform-soft); color: var(--platform); font-weight: 650; }
+.sect-link.on .count { color: inherit; opacity: .75; }
+.sect-top { margin-inline-start: auto; color: var(--faint); }
+[data-sect] { scroll-margin-top: 52px; }
+.drawer [data-sect] { scroll-margin-top: 106px; }
+
+/* ---- 列表里的一家子：子项缩进在主项下面，主项可以收起 */
+.items-tbl-wrap .tbl td.col-title { width: 36%; min-width: 200px; max-width: clamp(200px, 30vw, 520px); }
+.item-title-cell { max-width: none; }
+/* 版本名在这一栏里本来就放不全（完整的在悬停里），标签和执行者也各让一点，省下的宽度给标题。 */
+.items-tbl-wrap .tbl td.col-version { max-width: 108px; }
+.items-tbl-wrap .tbl td.col-version .tag { max-width: 96px; }
+.items-tbl-wrap .tbl td.col-tags { max-width: 136px; }
+.items-tbl-wrap .tbl td.col-hands { min-width: 104px; max-width: 150px; }
+.item-title-cell.is-child { padding-inline-start: calc(var(--depth, 1) * 18px); position: relative; }
+.item-title-cell.is-child::before {
+  content: ""; position: absolute; inset-inline-start: calc(var(--depth, 1) * 18px - 11px); top: -6px;
+  width: 8px; height: calc(50% + 6px); border-inline-start: 1.5px solid var(--line-strong); border-bottom: 1.5px solid var(--line-strong);
+  border-end-start-radius: 3px;
+}
+/* 标题放两行：一行只够十来个字，常常看不出是哪一项。行高不变。 */
+.item-title-link {
+  white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  line-height: 1.32; overflow: hidden;
+}
+.family-fold {
+  flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-inline: -3px -2px; padding: 0;
+  border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer;
+}
+.family-fold:hover { background: var(--surface-2); color: var(--platform); }
+.kids-mark {
+  flex: none; padding: 0 6px; border-radius: 3px; border: 1px solid var(--line); color: var(--muted);
+  font-size: 11px; line-height: 17px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.id-up { border: 0; background: none; padding: 1px 4px; margin: -1px -4px; border-radius: 4px; cursor: pointer; }
+.id-up:hover { background: var(--platform-soft); color: var(--platform); }
+
+/* 工作台待办里的主项、子项标记 */
+.q-up { border: 0; background: none; padding: 0 3px; margin: 0 -3px; border-radius: 3px; font: inherit; font-family: var(--mono); color: inherit; cursor: pointer; }
+.q-up:hover { background: var(--platform-soft); color: var(--platform); }
+.q-kids { padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; font-variant-numeric: tabular-nums; }
+
+/* ---- 标题行里的小东西 */
+.item-link-copy { min-height: 22px; padding: 1px 7px; }
+.item-more.down .item-more-menu { top: calc(100% + 6px); bottom: auto; }
+.item-more > summary .family-caret { margin-inline-start: 5px; }
+.item-more[open] > summary .family-caret { transform: rotate(180deg); }
+
+@media (max-width: 720px) {
+  .family-step { margin-inline-start: 0; }
+  .family-next { display: none; }
+  .family-bar, .row > .family-bar { flex-basis: 96px; width: 96px; }
+  .drawer .sect-nav { margin-inline: -18px; padding-inline: 14px; }
+  .family-list > li { flex-wrap: wrap; }
+}
+/* ---- 排版修补：窄屏上量出来的三处 */
+/* 表格里的按钮不折成竖排（在手机窄屏下避免挤压变形）：放不下时表格自己横向滚。 */
+.tbl td .btn { white-space: nowrap; }
+/* 「本次交付」四个字不被后面的人名和时间挤成两行：标题保持自己的宽度，放不下时后面那串换到下一行。 */
+.delivery-card > .card-title > .grow { flex: 1 0 auto; }
+/* 主项条里主项的状态完整显示，要截短的是主项标题。 */
+.family-up > .tag { flex: none; }
+
+/* 手机上顶栏是粘在最上面的，目录排在它下面。 */
+@media (max-width: 620px) {
+  .page .sect-nav { top: 54px; margin-inline: calc(-1 * max(16px, 3vw)); padding-inline: max(10px, 3vw); }
+  .page [data-sect] { scroll-margin-top: 104px; }
+  .family-head { padding: 10px 14px; }
+  .family-head > .grow { display: none; }
+  .family-add { margin-inline-start: auto; }
+  .family-body { padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .family-caret { transition: none; } }

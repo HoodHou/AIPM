@@ -1,0 +1,26 @@
+name: aipm-hub-local
+services:
+  db:
+    image: postgres:16-alpine
+    # Comes back by itself after Docker restarts (a reboot, Docker Desktop quitting), unless stopped on purpose.
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aipm
+      POSTGRES_DB: aipm
+      POSTGRES_PASSWORD: ${AIPM_PG_PASSWORD:?start with python -m hub.local}
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aipm -d aipm"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:

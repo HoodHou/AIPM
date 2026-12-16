@@ -1,0 +1,20 @@
+# The platform as a Linux service. Copy to /etc/systemd/system/, change User and the two paths to where the
+# checkout is, then: systemctl daemon-reload && systemctl enable --now aipm-hub   (see docs/deployment.md)
+[Unit]
+Description=AIPM Hub platform (aipm-hub)
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+# An account in the docker group; it owns the checkout and its .local folder.
+User=aipm
+WorkingDirectory=/srv/aipm-hub
+ExecStart=/srv/aipm-hub/.venv/bin/python -m hub.local
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

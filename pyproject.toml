@@ -1,0 +1,21 @@
+[project]
+name = "aipm-hub"
+version = "0.2.0"
+description = "AIPM R&D platform"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.14,<2",
+    "fastapi>=0.120,<1",
+    "mcp>=2.3,<3",
+    "psycopg[binary]>=3.2,<4",
+    "sqlalchemy>=2.0,<3",
+    "uvicorn>=0.34,<1",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+browser-test = [
+    "playwright==1.60.0",
+]

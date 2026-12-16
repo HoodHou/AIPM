@@ -1,0 +1,11 @@
+# Daily backup at 03:30; a run missed while the machine was off happens at the next start.
+# systemctl enable --now aipm-hub-backup.timer
+[Unit]
+Description=Daily backup of the AIPM Hub platform
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

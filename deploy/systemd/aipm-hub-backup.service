@@ -1,0 +1,11 @@
+# One backup run; aipm-hub-backup.timer starts it every day. Same User and paths as aipm-hub.service.
+[Unit]
+Description=AIPM Hub platform backup (aipm-hub)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=aipm
+WorkingDirectory=/srv/aipm-hub
+ExecStart=/srv/aipm-hub/.venv/bin/python -m scripts.backup

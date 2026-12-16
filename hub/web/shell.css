@@ -1,0 +1,213 @@
+/* 侧栏把入口固定在视野左侧。主区随文档滚动，切页和原有路由共用同一个视口。 */
+:root {
+  --rail-width: 176px;
+  /* 侧栏是夜里的值班台：深靛蓝，当前页用月光金标出来。两种主题下都是深色。 */
+  --rail-ink: light-dark(#1c2250, #0d1026);
+  --rail-edge: light-dark(#323a78, #252a52);
+  --rail-text: #eef0ff;
+  --rail-subtle: light-dark(#bcc2ea, #a6acd6);
+  --rail-mark: #e2be4f;
+  --rail-hover: light-dark(#2a3170, #1b2046);
+  --rail-glow: radial-gradient(140% 38% at 0% 0%, rgb(226 190 79 / .13), transparent 62%);
+}
+html { scrollbar-gutter: stable; }
+.ui-symbol, .shield-mark { flex: none; display: inline-block; vertical-align: middle; }
+.platform-shell { min-height: 100vh; }
+.workspace-bar { min-height: 48px; margin-inline-start: var(--rail-width); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px clamp(16px,2.3vw,44px); background: var(--surface); border-bottom: 1px solid var(--line); font-size: 12px; }
+.workspace-crumb { display: flex; align-items: center; gap: 9px; color: var(--muted); }
+.workspace-crumb strong { color: var(--fg); font-weight: 550; }
+.signed-role { padding: 3px 9px; background: var(--platform-soft); color: var(--platform); border-radius: 5px; font-weight: 600; }
+.platform-shell > main {
+  min-width: 0;
+  margin-inline-start: var(--rail-width);
+  padding: 30px clamp(24px, 2.3vw, 44px) 44px;
+}
+.platform-shell > main > .page { width: 100%; max-width: 1640px; margin-inline: auto; }
+.platform-shell > main > .page.narrow { max-width: 920px; margin-inline-start: 0; }
+.platform-shell > main:focus-visible { outline: 2px solid var(--platform); outline-offset: -2px; }
+.skip-nav {
+  position: fixed; top: 8px; left: 10px; z-index: 25;
+  background: var(--surface); color: var(--fg); border: 1px solid var(--line-strong);
+  border-radius: 5px; padding: 8px 14px; transform: translateY(calc(-100% - 14px)); cursor: pointer;
+}
+.skip-nav:focus-visible { transform: none; }
+.side-rail {
+  position: fixed; z-index: 10; inset: 0 auto 0 0; width: var(--rail-width);
+  display: flex; flex-direction: column; background: var(--rail-glow), var(--rail-ink); color: var(--rail-text);
+  border-right: 1px solid var(--rail-edge);
+}
+.side-rail :focus-visible, .signin-cover :focus-visible { outline: 2px solid var(--rail-mark); outline-offset: 2px; }
+.rail-head { flex: none; margin: 0 10px; padding: 22px 5px; border-bottom: 1px solid var(--rail-edge); }
+.side-rail .shield-mark { width: 32px; height: 35px; }
+.shell-brand { width: fit-content; display: inline-flex; align-items: center; gap: 10px; color: var(--rail-text); }
+a.shell-brand:hover { text-decoration: none; }
+.brand-name { display: grid; gap: 3px; line-height: 1.25; }
+.brand-name strong { font-size: 15px; font-weight: 650; letter-spacing: .03em; white-space: nowrap; }
+.brand-name > span { color: var(--rail-subtle); font-size: 12px; font-weight: 500; letter-spacing: .14em; }
+.rail-menu { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.rail-nav {
+  display: flex; flex-direction: column; gap: 4px; min-height: 0;
+  overflow: auto; overscroll-behavior: contain; padding: 14px 12px; scrollbar-width: thin;
+}
+.section-link {
+  display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 8px 10px;
+  color: var(--rail-subtle); border-radius: 5px; white-space: nowrap; font-size: 14px; font-weight: 550;
+}
+.section-link .ui-symbol { opacity: .91; }
+.rail-label { color: var(--rail-subtle); font-size: 11px; padding: 7px 10px 2px; }
+.rail-label:not(:first-child) { margin-top: 12px; }
+.section-link:hover { color: var(--rail-text); background: var(--rail-hover); text-decoration: none; }
+.section-link[aria-current] { color: var(--rail-text); background: var(--rail-hover); box-shadow: inset 2px 0 var(--rail-mark); font-weight: 650; }
+.section-link[aria-current] svg { color: var(--rail-mark); }
+.rail-user {
+  margin: auto 10px 0; padding: 17px 0 21px; border-top: 1px solid var(--rail-edge);
+  display: flex; flex: none; align-items: center; gap: 8px;
+}
+.user-seal {
+  display: grid; place-items: center; width: 33px; height: 33px; flex: none;
+  background: var(--rail-hover); color: var(--rail-mark); border: 1px solid var(--rail-edge); border-radius: 50%; font-size: 13px; font-weight: 650;
+}
+.user-name { display: grid; min-width: 0; flex: 1; gap: 1px; }
+.user-name strong { font-size: 13px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.user-name > span { font-size: 12px; color: var(--rail-subtle); white-space: nowrap; }
+.rail-exit, .rail-toggle {
+  display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--rail-subtle);
+  border: 0; border-radius: 5px; cursor: pointer; font-size: 13px;
+}
+.rail-exit { flex: none; width: 32px; height: 36px; }
+.rail-exit:hover, .rail-toggle:hover { color: var(--rail-text); background: var(--rail-hover); }
+.rail-toggle { display: none; }
+
+/* 抽屉与工作区共用纸面，工具条留在顶端。焦点由 app.js 保留在当前工作项。 */
+.drawer-back {
+  position: fixed; inset: 0; z-index: 20; display: flex; justify-content: flex-end;
+  background: rgb(10 12 32 / 46%); backdrop-filter: blur(1.5px);
+}
+.drawer {
+  display: flex; flex-direction: column; gap: 18px; width: min(1040px, 88vw); height: 100%;
+  overflow: auto; overscroll-behavior: contain; padding: 0 28px 44px; min-width: 0;
+  background: var(--bg); color: var(--fg); border-inline-start: 1px solid var(--line);
+  box-shadow: -16px 0 44px rgb(10 12 32 / 22%); scrollbar-gutter: stable;
+}
+.drawer-tools {
+  flex: none; position: sticky; z-index: 3; top: 0; display: flex;
+  align-items: center; justify-content: space-between; gap: 10px; min-height: 53px;
+  margin-inline: -28px; padding: 8px 22px 8px 28px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.drawer-open, .drawer-dismiss { display: inline-flex; gap: 7px; align-items: center; font-size: 13px; }
+.drawer-open { min-height: 34px; font-weight: 600; }
+.drawer-trail, .drawer-actions { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.drawer-trail .id { font-variant-numeric: tabular-nums; }
+.drawer-return { color: var(--platform); white-space: nowrap; }
+.drawer-actions { justify-content: flex-end; }
+.drawer-actions .drawer-open { padding: 2px 5px; border-radius: 4px; white-space: nowrap; }
+.drawer-actions .drawer-open:hover { background: var(--surface-2); text-decoration: none; }
+.drawer > .stack { flex: none; }
+/* 从清单里点开的工作项：工具条上能换上一项、下一项，写着看到第几项。换的时候抽屉不再滑一遍。 */
+.drawer-step { display: flex; align-items: center; gap: 2px; margin-inline: auto 8px; }
+.drawer-step-go { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 13px; }
+.drawer-step-go.back .ui-symbol { transform: rotate(180deg); }
+.drawer-step-go:disabled { opacity: .38; cursor: default; }
+.drawer-step-at { min-width: 54px; text-align: center; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.drawer-step-at b { color: var(--fg); }
+.drawer-back.stepped, .drawer-back.stepped .drawer { animation: none !important; }
+@media (max-width: 720px) { .drawer-step-go > span, .drawer-step-go .key { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  /* 抽屉从右边滑进来、背后的遮罩淡入；对话框轻轻放大落定；侧栏当前页的金线从上往下画出来。 */
+  :root:not([data-motion="off"]) .drawer-back { animation: shade-in 200ms ease-out both; }
+  :root:not([data-motion="off"]) .drawer { animation: drawer-arrives 280ms var(--ease-out) both; }
+  :root:not([data-motion="off"]) dialog[open] { animation: dialog-appears 200ms var(--ease-out) both; }
+  :root:not([data-motion="off"]) dialog[open]::backdrop { animation: shade-in 200ms ease-out both; }
+  :root:not([data-motion="off"]) .section-link[aria-current] { animation: mark-in 260ms var(--ease-out) both; }
+  :root:not([data-motion="off"]) .section-link .ui-symbol { transition: transform 160ms var(--ease-out); }
+  :root:not([data-motion="off"]) .section-link:hover .ui-symbol { transform: translateX(2px); }
+  :root:not([data-motion="off"]) :is(.btn,.section-link,.q-filter,.appearance-choices span) {
+    transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out, box-shadow 160ms ease-out, transform 120ms ease-out;
+  }
+  @keyframes shade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes dialog-appears { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes drawer-arrives {
+    from { transform: translateX(36px); opacity: .4; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes mark-in { from { box-shadow: inset 2px 0 transparent; } to { box-shadow: inset 2px 0 var(--rail-mark); } }
+}
+
+/* 登录页的图稿与导航上同一枚盾章配套。系统浅色或深色均保留相同的品牌识别面。 */
+.sign-in {
+  display: grid; grid-template-columns: minmax(330px, 42fr) minmax(0, 58fr); min-height: 100vh;
+  min-height: 100svh; padding: 0; background: var(--bg);
+}
+.signin-cover {
+  position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center;
+  min-height: 460px; padding: 100px 20px; color: var(--rail-text); background: var(--rail-ink);
+}
+.signin-cover .shell-brand { position: absolute; top: 34px; left: clamp(24px, 4vw, 70px); z-index: 1; }
+.shield-drawing { width: min(100%, 540px); height: auto; }
+.signin-entry {
+  min-width: 0; display: grid; align-items: center; justify-items: center;
+  padding: 48px clamp(22px, 6vw, 96px);
+}
+.signin-form { display: grid; gap: 18px; width: min(100%, 360px); }
+.signin-form h1 { font-size: clamp(25px, 2.5vw, 36px); font-weight: 700; letter-spacing: -.035em; margin-bottom: 13px; }
+.token-field { display: grid; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.signin-form input { min-height: 45px; min-width: 0; color: var(--fg); }
+.signin-form .enter-platform { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.signin-hint { margin-top: -6px; line-height: 1.5; }
+
+@media (min-width: 891px) and (max-width: 1100px) {
+  :root { --rail-width: 146px; }
+  .rail-head { padding-inline: 13px; }
+  .rail-nav { padding-inline: 9px; }
+  .platform-shell > main { padding-inline: 22px; }
+}
+@media (min-width: 621px) {
+  :root[data-rail="icons"] { --rail-width: 62px; }
+  [data-rail="icons"] :is(.rail-head,.rail-nav) { padding-inline: 5px; }
+  [data-rail="icons"] .rail-head { text-align: center; }
+  [data-rail="icons"] :is(.rail-label,.side-rail .brand-name,.section-link span,.rail-user .user-name) { display: none; }
+  [data-rail="icons"] .section-link { justify-content: center; padding-inline: 0; }
+  [data-rail="icons"] .section-link[href="#/skills"] { margin-top: 10px; }
+  [data-rail="icons"] .rail-user { flex-direction: column; margin-inline: 5px; }
+}
+@media (min-width: 621px) and (max-width: 890px) {
+  .platform-shell > main { padding: 19px 14px 32px; }
+  .drawer { width: 85%; }
+}
+@media (max-width: 620px) {
+  .workspace-bar { margin: 0; min-height: 40px; }
+  .rail-label { display: none; }
+  .side-rail { position: sticky; top: 0; width: 100%; border: 0; border-bottom: 1px solid var(--rail-edge); }
+  .rail-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0; border: 0; padding: 9px 16px; }
+  .side-rail .shield-mark { width: 30px; height: 30px; }
+  .side-rail .brand-name { display: flex; align-items: baseline; gap: 8px; }
+  .side-rail .brand-name strong { font-size: 15px; }
+  .side-rail .brand-name > span { letter-spacing: 0; font-size: 12px; }
+  .rail-toggle { display: inline-flex; min-height: 35px; padding: 4px 8px; gap: 6px; border: 1px solid var(--rail-edge); }
+  .rail-menu { display: none; }
+  .menu-open .rail-menu {
+    display: flex; position: absolute; top: 100%; inset-inline: 0;
+    max-height: calc(100vh - 55px); max-height: calc(100dvh - 55px); background: var(--rail-ink);
+    border-bottom: 1px solid var(--rail-edge); box-shadow: 0 10px 18px rgb(10 12 32 / 22%);
+  }
+  .rail-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 8px 13px; }
+  .section-link { gap: 10px; padding-inline: 10px; min-height: 43px; }
+  .section-link:nth-child(4), .section-link:last-child { margin: 0; }
+  .rail-user { margin: 0 16px; padding: 10px 0; }
+  .rail-exit { width: 42px; height: 42px; }
+  .platform-shell > main { margin: 0; padding: 20px max(16px, 3vw) 36px; }
+  .drawer { width: 100%; gap: 18px; padding-inline: 18px; }
+  .drawer-tools { margin-inline: -18px; padding-inline: 18px; }
+}
+@media (max-width: 640px) {
+  .sign-in { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .signin-cover { min-height: 84px; padding: 18px 24px; display: flex; align-items: center; }
+  .signin-cover .shell-brand { position: relative; z-index: 1; top: auto; left: auto; }
+  .shield-drawing { display: none; }
+  .drawer-actions > :is(.btn.mini,.drawer-open) > span { display: none; }
+  .signin-entry { align-items: start; padding: 32px 24px 48px; }
+  .signin-form h1 { margin-bottom: 5px; }
+  .drawer { padding-inline: 14px; border: 0; scrollbar-gutter: auto; }
+  .drawer-tools { margin-inline: -14px; padding-inline: 14px; }
+}

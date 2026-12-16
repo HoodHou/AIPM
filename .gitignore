@@ -1,0 +1,8 @@
+.venv/
+.local/
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/.codex/config.toml
+.DS_Store

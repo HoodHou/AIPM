@@ -1,0 +1,262 @@
+/* 执行席。线从认领人接到 Agent 与机器，向下分支到各自的工单。 */
+.relay-panel {
+  /* 执行席是「别人正在做的」，和其他面板用同一张纸面，把分量让给左边要自己处理的待办。
+     Agent 用紫，和工单上“Agent 手上”的颜色一致。 */
+  --relay-base: var(--surface);
+  --relay-rule: var(--line);
+  --relay-wire: var(--line-strong);
+  --relay-ink: var(--fg);
+  --relay-sub: var(--muted);
+  --relay-agent: var(--agent);
+  --relay-machine: var(--muted);
+  --relay-shade: var(--scroll-shade);
+  min-width: 0;
+  height: var(--desk-panel, 328px);
+  display: flex;
+  flex-direction: column;
+  color: var(--relay-ink);
+  background: var(--relay-base);
+  border: 1px solid var(--relay-rule);
+  border-radius: 10px;
+  box-shadow: var(--panel-shadow);
+  overflow: hidden;
+}
+.relay-panel svg {
+  display: block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.relay-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.relay-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 13px 18px;
+  background: var(--relay-base);
+  border-bottom: 1px solid var(--relay-rule);
+}
+.relay-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--relay-ink);
+}
+.relay-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--relay-agent);
+  border-radius: 5px;
+}
+.relay-mark svg { width: 23px; height: 23px; stroke-width: 2; }
+.relay-scopes {
+  display: flex;
+  align-items: stretch;
+  padding: 2px;
+  background: var(--surface-2);
+  border-radius: 5px;
+}
+.relay-scopes button {
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--relay-sub);
+  padding: 4px 9px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.relay-scopes button:hover { color: var(--relay-ink); }
+.relay-scopes button[aria-pressed="true"] {
+  color: var(--on-platform);
+  background: var(--platform);
+  font-weight: 650;
+}
+.relay-panel :focus-visible { outline: 2px solid var(--relay-agent); outline-offset: 1px; }
+.relay-seats {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-color: var(--relay-wire) var(--relay-base);
+  scrollbar-width: thin;
+  padding: 0 18px;
+  margin: 0;
+  list-style: none;
+  /* 和待办队列一样：还有没露出来的执行席时，那一头压一道暗影。 */
+  background:
+    linear-gradient(var(--relay-base) 35%, transparent) top / 100% 22px no-repeat local,
+    linear-gradient(transparent, var(--relay-base) 65%) bottom / 100% 22px no-repeat local,
+    linear-gradient(var(--relay-shade), transparent) top / 100% 10px no-repeat scroll,
+    linear-gradient(transparent, var(--relay-shade)) bottom / 100% 10px no-repeat scroll;
+}
+.relay-station { padding: 11px 0 8px; }
+.relay-station + .relay-station { border-top: 1px solid var(--relay-rule); }
+.relay-circuit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 3px;
+  min-width: 0;
+  color: var(--relay-ink);
+  line-height: 18px;
+  font-size: 12px;
+}
+.relay-identity {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.relay-identity + .relay-identity::before {
+  content: "";
+  flex: 0 0 11px;
+  height: 1px;
+  margin-left: 5px;
+  background: var(--relay-wire);
+}
+.relay-value { min-width: 0; overflow-wrap: break-word; word-break: keep-all; }
+.relay-ver { margin-left: 1px; color: var(--relay-sub); font-variant-numeric: tabular-nums; }
+.relay-person { font-weight: 700; }
+.relay-agent { color: var(--relay-agent); }
+.relay-machine { color: var(--relay-machine); }
+.relay-identity.missing { color: var(--relay-sub); }
+.relay-assignments { margin: 2px 0 0; padding: 0; list-style: none; }
+.relay-assignment { position: relative; padding: 0 0 0 21px; }
+.relay-assignment::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: -2px;
+  bottom: 0;
+  border-left: 1px solid var(--relay-wire);
+}
+.relay-assignment:last-child::before { height: 16px; bottom: auto; }
+.relay-assignment::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 14px;
+  width: 9px;
+  border-top: 1px solid var(--relay-wire);
+}
+.relay-job {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--relay-ink);
+  padding: 3px 5px 4px;
+  text-align: start;
+  cursor: pointer;
+}
+.relay-job:hover, .relay-job:focus-visible { background: var(--bg); }
+.relay-job-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+  font-size: 14px;
+  line-height: 20px;
+}
+.relay-job-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  color: var(--relay-sub);
+  font-size: 11.5px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.relay-id { white-space: nowrap; }
+.relay-since { margin-left: auto; white-space: nowrap; }
+/* 卡在哪：一行写完，写不下的在悬停里。 */
+.relay-why {
+  display: block;
+  margin-top: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--bad);
+  font-size: 12px;
+  line-height: 17px;
+}
+.relay-job .tag {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 0;
+}
+.relay-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 18px;
+  border-top: 1px solid var(--relay-rule);
+  color: var(--relay-sub);
+  font-size: 12px;
+  line-height: 17px;
+}
+.relay-foot b { color: var(--relay-ink); font-variant-numeric: tabular-nums; }
+/* 久无进展：认领后一天以上没有新进展是琥珀，三天以上是红；前面的缺口圆圈和「该开工」是同一个形状。 */
+.relay-quiet { display: inline-flex; align-items: center; gap: 5px; color: var(--warn); font-weight: 650; white-space: nowrap; }
+.relay-quiet::before { content: ""; width: 9px; height: 9px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+.relay-quiet.long { color: var(--bad); }
+.relay-foot .relay-quiet-sum, .relay-foot .relay-quiet-sum b { color: var(--warn); font-weight: 650; }
+.relay-foot span + span { padding-left: 10px; border-left: 1px solid var(--relay-rule); }
+.relay-empty {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--relay-sub);
+}
+.relay-empty svg { width: 30px; height: 30px; color: var(--relay-agent); stroke-width: 1.2; }
+@media (max-width: 620px) {
+  /* 叠成一列以后有几席就多高，空着的时候留一小块。 */
+  .relay-panel { height: auto; max-height: min(420px, 72vh); }
+  .relay-seats { flex: 0 1 auto; }
+  .relay-empty { flex: none; padding: 26px 0; }
+}
+@media (max-width: 540px) {
+  .relay-head { padding: 11px 13px; }
+  .relay-head h2 { font-size: 17px; gap: 7px; }
+  .relay-seats { padding: 0 13px; }
+  .relay-foot { padding-inline: 13px; }
+  .relay-identity + .relay-identity::before { flex-basis: 7px; margin-left: 3px; }
+}
