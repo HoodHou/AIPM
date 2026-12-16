@@ -14,7 +14,7 @@ from starlette.formparsers import MultiPartException
 
 from hub import (
     attachments, commits, diffs, learning, merging, people, pipelines, planning, releases, skill_changes, skill_library,
-    skills, svn, uploads,
+    skills, svn, uploads, vcs,
 )
 from hub.models import SkillChange
 from hub.skill_changes import SkillChangeIn
@@ -203,7 +203,7 @@ class CommitLink(Body):
 
 
 class IgnoreThrough(Body):
-    through: int
+    through: int | str
 
 
 class Note(Body):
@@ -334,7 +334,7 @@ def build(identify: Identify) -> APIRouter:
     def merge_list(version_id: str, who: Who) -> dict[str, Any]:
         with acting(who) as db:
             wanted = merging.selected_revisions(db, version_id)
-        seen = merging.look(svn.source(), wanted)
+        seen = merging.look(vcs.active(), wanted)
         with acting(who) as db:
             return merging.merge_list(db, version_id, seen)
 
@@ -362,17 +362,17 @@ def build(identify: Identify) -> APIRouter:
             return commits.listing(db, state=state, author=author, query=q, limit=limit)
 
     @router.post("/commits/{revision}/link")
-    def link_commit(revision: int, body: CommitLink, who: Who) -> dict[str, Any]:
+    def link_commit(revision: str, body: CommitLink, who: Who) -> dict[str, Any]:
         with acting(who) as db:
             return commits.link(db, who, revision, body.item)
 
     @router.post("/commits/{revision}/ignore")
-    def ignore_commit(revision: int, who: Who, body: Body | None = None) -> dict[str, Any]:
+    def ignore_commit(revision: str, who: Who, body: Body | None = None) -> dict[str, Any]:
         with acting(who) as db:
             return commits.ignore(db, who, revision)
 
     @router.post("/commits/{revision}/restore")
-    def restore_commit(revision: int, who: Who, body: Body | None = None) -> dict[str, Any]:
+    def restore_commit(revision: str, who: Who, body: Body | None = None) -> dict[str, Any]:
         with acting(who) as db:
             return commits.restore(db, who, revision)
 

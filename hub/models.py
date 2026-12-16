@@ -189,7 +189,7 @@ class Claim(Base):
 
 
 class Revision(Base):
-    """An SVN revision delivered for a work item."""
+    """A VCS revision (SVN number or Git commit SHA) delivered for a work item."""
 
     __tablename__ = "work_item_revisions"
 
@@ -200,11 +200,29 @@ class Revision(Base):
 
 
 class SvnCommit(Base):
-    """A dev commit and the result of reading the work item numbers in its message."""
+    """An SVN dev commit and the result of reading the work item numbers in its message."""
 
     __tablename__ = "svn_commits"
 
     revision: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    author: Mapped[str] = mapped_column(Text, server_default="")
+    committed_at: Mapped[datetime | None] = _later()
+    message: Mapped[str] = mapped_column(Text, server_default="")
+    files: Mapped[int] = mapped_column(Integer, server_default="0")
+    mentions: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
+    note: Mapped[str] = mapped_column(Text, server_default="")
+    ignored_by: Mapped[str | None] = mapped_column(ForeignKey("members.id"))
+    ignored_at: Mapped[datetime | None] = _later()
+    seen_at: Mapped[datetime] = _moment()
+
+
+class GitCommit(Base):
+    """A Git dev commit (SHA-1 or SHA-256) and the result of reading work item numbers in its message."""
+
+    __tablename__ = "git_commits"
+
+    sha: Mapped[str] = mapped_column(Text, primary_key=True)
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(), nullable=False)
     author: Mapped[str] = mapped_column(Text, server_default="")
     committed_at: Mapped[datetime | None] = _later()
     message: Mapped[str] = mapped_column(Text, server_default="")

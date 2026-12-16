@@ -164,7 +164,7 @@ class CommitTests(unittest.TestCase):
             entry(4458, "\n   " + long_line + "  \n详细说明", author="zhou"),
             entry(4459, "此项先放一放", at="时间缺失"),
             entry(4460, "完成 50% 的掉落_a", author="lin", at=None),
-            entry(4461, "DG12、TASK-2", author="lin"),
+            entry(4461, "TASK12、TASK-2", author="lin"),
         ])
         with session() as db:
             db.add_all(WorkItem(id=f"TASK-{n}", title=f"掉落 {n}", status="doing") for n in (12, 2))
@@ -189,7 +189,7 @@ class CommitTests(unittest.TestCase):
                 self.assertEqual([c["revision"] for c in view["commits"]], revisions)
         latest, unlinked, ignored, manual = self.listing(state="all")["commits"]
         self.assertEqual(latest, {
-            "revision": 4461, "author": "lin", "at": datetime.fromisoformat(DATE).isoformat(), "summary": "DG12、TASK-2",
+            "revision": 4461, "author": "lin", "at": datetime.fromisoformat(DATE).isoformat(), "summary": "TASK12、TASK-2",
             "files": 0, "state": "linked", "mentions": ["TASK-12", "TASK-2"], "note": "", "ignored_by": None,
             "items": [{"id": f"TASK-{n}", "title": f"掉落 {n}", "status": "doing", "status_label": "进行中"}
                       for n in (2, 12)],

@@ -58,11 +58,11 @@ flowchart TB
         REST["REST API（/api/v1/* · 73 条路由）"]
         MCP["MCP Streamable HTTP（/mcp · 31 个工具）"]
         Domain["统一领域引擎（planning / pipelines / skills / attachments / diffs）"]
-        SVN["可选只读 SVN 联动（commits / merging）"]
+        VCS["可选只读 Git / SVN 联动（vcs / git_vcs / svn / commits / merging）"]
     end
 
     subgraph Storage["数据与文件存储"]
-        PG[("PostgreSQL 16（Alembic 0001–0020）")]
+        PG[("PostgreSQL 16（Alembic 0001–0021）")]
         SkillsDir[("技能库目录（skills/ · 指纹留底）")]
         MediaDir[("附件与媒体存储（归档后 7 天清理）")]
     end
@@ -77,7 +77,7 @@ flowchart TB
     Aipm -. "本机大文件/补丁直传" .-> REST
     REST --> Domain
     MCP --> Domain
-    Domain --> SVN
+    Domain --> VCS
     Domain --> PG
     Domain --> SkillsDir
     Domain --> MediaDir
@@ -125,8 +125,9 @@ flowchart TB
 
 </details>
 
-### 6. 可选 SVN 只读联动
-- 配置 `AIPM_SVN_DEV` 与 `AIPM_SVN_BASE` 后自动启用（对 SVN 全程只读）：定时拉取开发分支提交并按 `<PREFIX>-<n>` 自动关联到工作项；在版本发布清单自动生成合并指令，并执行 11 类合并前风险预检（依赖缺失、遗漏修复、同文件更早未合并提交、跨单共享修订等）。
+### 6. 可选只读 Git / SVN 联动
+- **Git 只读联动（支持 SHA-1 与 SHA-256 仓库）**：配置 `AIPM_GIT_REPO`（本地仓库路径或远程 Git URL，远程自动在 `.local/git-mirror/` 维护只读 bare mirror，支持 SSH Key 与只读令牌文件）与 `AIPM_GIT_DEV`（默认 `main`）即可启用提交自动关联；再配置稳定分支 `AIPM_GIT_BASE`（如 `release`）即可在版本发布清单自动生成按序排列的 `git cherry-pick <sha>...` 合并指令与合并前风险预检（支持 `Depends:` / `Fixes:` trailer、同文件更早未合并提交、已 cherry-pick 剔除等）。不配 `AIPM_GIT_BASE` 时自动以轻量单分支模式运行。
+- **SVN 只读联动**：配置 `AIPM_SVN_DEV` 与 `AIPM_SVN_BASE` 后自动启用，同样支持按 `<PREFIX>-<n>` 自动关联修订号、生成合并指令与 11 类合并前风险预检。
 
 ---
 
@@ -177,7 +178,7 @@ uv run --frozen python -m hub.local
 
 首次启动会自动完成：
 1. 启动本地 PostgreSQL 16 容器与持久化数据卷（监听 `127.0.0.1:15432`）。
-2. 自动执行 Alembic 数据库迁移（`0001`–`0020`）。
+2. 自动执行 Alembic 数据库迁移（`0001`–`0021`）。
 3. 在 `.local/`（已加入 `.gitignore`）生成随机数据库密码和初始管理员令牌 `.local/token`。
 4. 启动平台服务，默认监听 **`http://127.0.0.1:18765`**。
 
@@ -243,7 +244,8 @@ python "$env:USERPROFILE\.aipm-hub\launcher.py" call get_task task=TASK-12 --pic
 | `AIPM_BIND` / `AIPM_PORT` | `127.0.0.1` / `18765` | 服务监听地址与端口 |
 | `AIPM_TLS_CERT` / `AIPM_TLS_KEY` | 空 | HTTPS 服务器证书链与私钥路径（可用 `python -m scripts.make_cert` 生成内网自签证书） |
 | `AIPM_BACKUP_DIR` | `.local/backups` | 自动备份输出目录（默认保留近 7 天且最多 7 份） |
-| `AIPM_SVN_DEV` / `AIPM_SVN_BASE` | 空 | 可选：SVN 开发分支与稳定分支 URL（仅只读查询） |
+| `AIPM_GIT_REPO` / `AIPM_GIT_DEV` / `AIPM_GIT_BASE` | 空 / `main` / 空 | 可选：只读 Git 仓库路径或远程 URL、开发分支及可选稳定分支（另支持 `AIPM_GIT_TOKEN_FILE`、`AIPM_GIT_SSH_KEY`） |
+| `AIPM_SVN_DEV` / `AIPM_SVN_BASE` | 空 | 可选：SVN 开发分支与稳定分支 URL（仅只读查询；与 Git 同配时可用 `AIPM_VCS` 指定） |
 
 <details>
 <summary><b>展开查看项目目录结构</b></summary>
@@ -261,15 +263,18 @@ python "$env:USERPROFILE\.aipm-hub\launcher.py" call get_task task=TASK-12 --pic
 │   ├── attachments.py     # 附件存储、图片完整性校验与归档过期清理
 │   ├── diffs.py           # .diff 补丁解析与存储
 │   ├── presence.py        # Agent 在线连接与客户端版本追踪
-│   ├── commits.py         # 可选 SVN 提交自动关联
-│   ├── merging.py         # 可选版本合并清单与 11 类风险预检
+│   ├── vcs.py             # 统一只读 VCS 选择器（Git / SVN）
+│   ├── git_vcs.py         # 可选只读 Git 联动（本地目录/远程 bare mirror、SHA-1/SHA-256）
+│   ├── svn.py             # 可选只读 SVN 联动
+│   ├── commits.py         # Git / SVN 提交自动关联
+│   ├── merging.py         # 版本合并清单（git cherry-pick / SVN 合并指令）与风险预检
 │   ├── tools.py           # 31 个 MCP 工具注册与流程指令
 │   └── web/               # 零构建原生 JS / CSS 网页工作台
 ├── client/                # 仅依赖 Python 标准库的本机客户端
 │   ├── launcher.py        # 固定入口、冷更新与短命令安装
 │   ├── aipm.py            # MCP stdio 桥接、本机文件直传与 CLI
 │   └── hook.py            # 可选的 Agent 工具调用过程计数钩子
-├── migrations/            # Alembic 数据库迁移链（0001–0020）
+├── migrations/            # Alembic 数据库迁移链（0001–0021）
 ├── skills/                # 通用研发示例技能（支持 AIPM_SKILLS_DIR 外置）
 ├── deploy/                # 环境变量模板、Linux systemd 与 Windows 计划任务脚本
 ├── scripts/               # 备份恢复、自签 TLS 证书与端到端冒烟脚本

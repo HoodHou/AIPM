@@ -10,7 +10,7 @@ from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-SCHEMA_REVISION = "0020"
+SCHEMA_REVISION = "0021"
 # Raised when the database cannot be reached at all, as opposed to rejecting a statement.
 UNAVAILABLE = (KeyError, ValueError, SQLAlchemyError)
 

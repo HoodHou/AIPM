@@ -16,7 +16,7 @@ from sqlalchemy import Text as SAText, and_, any_, case, cast, delete, exists, f
 from sqlalchemy.dialects.postgresql import array as pg_array
 from sqlalchemy.orm import Session, aliased
 
-from hub import attachments, diffs, settings, skill_changes, skills
+from hub import attachments, diffs, settings, skill_changes, skills, vcs
 from hub.models import (
     ITEM_STATUSES, TAG_COLORS, VERSION_FLOW, VERSION_KINDS, VERSION_PAUSED, VERSION_STATUSES,
     Claim, Dependency, Event, Lesson, Pipeline, Revision, SkillRead, Tag, Version, WorkItem,
@@ -53,6 +53,13 @@ ITEM_FLAGS = ("blocked", "returned", "start_due", "waiting", "selected", "no_rev
 ITEM_SORTS = ("id", "updated", "starts_on", "status")
 TAG_CATEGORY_ORDER = {"类型": 0, "模块": 1, "端侧": 2}
 REVISION = re.compile(r"[rR]?(\d{1,10})")
+GIT_REVISION = re.compile(r"[0-9a-fA-F]{7,64}")
+
+
+def _revision_sort_key(value: str) -> tuple[int, int, str]:
+    if not vcs.is_git_sha(value) and value.isdecimal():
+        return (0, int(value), "")
+    return (1, 0, value.lower())
 
 
 class Subitem(BaseModel):
@@ -62,7 +69,7 @@ class Subitem(BaseModel):
 
     title: str = Field(description="子项标题：一个可以单独交付和验收的结果")
     kind: str = Field("", description="工种，如 产品、前端、后端、设计、测试")
-    goal: str = Field("", description="目标：做完后玩家或下游会看到什么变化")
+    goal: str = Field("", description="目标：做完后用户或下游会看到什么变化")
     inputs: str = Field("", description="输入：做这项需要的资料、配置或前置产物")
     deliverables: str = Field("", description="交付物")
     acceptance: str = Field("", description="验收标准和要留的证据")
@@ -169,10 +176,17 @@ def _ensure_tags(db: Session, who: Actor, tags: Sequence[str]) -> None:
 def _revision_numbers(values: Iterable[str | int] | None) -> list[str]:
     numbers: list[str] = []
     for value in values or ():
-        match = REVISION.fullmatch(str(value).strip())
-        if match is None:
-            raise Refused(f"修订号写成数字或 r 加数字，收到的是「{value}」", 422)
-        number = str(int(match[1]))
+        raw = str(value).strip()
+        if vcs.is_git_sha(raw):
+            number = raw.lower()
+        else:
+            match = REVISION.fullmatch(raw)
+            if match is None:
+                raise Refused(
+                    f"修订号写成 SVN 数字（如 4317、r4317）或 Git 提交哈希（7-64 位十六进制），收到的是「{value}」",
+                    422,
+                )
+            number = str(int(match[1]))
         if number not in numbers:
             numbers.append(number)
     return numbers
@@ -445,7 +459,7 @@ def _summaries(db: Session, items: Sequence[WorkItem]) -> list[dict[str, Any]]:
             } if claim else None,
             "blocker": item.blocker, "waiting_on": waiting.get(item.id, []),
             "returned": body if kind in ("rejected", "reopened") else "",
-            "revisions": sorted(revisions.get(item.id, []), key=int),
+            "revisions": sorted(revisions.get(item.id, []), key=_revision_sort_key),
             "selected": item.selected_by is not None, "updated_at": iso(item.updated_at),
         })
     return views
@@ -1001,7 +1015,7 @@ def version_detail(db: Session, version_id: str) -> dict[str, Any]:
         "items": summaries,
         "release": {
             "items": [summary["id"] for summary in chosen],
-            "revisions": sorted({revision for summary in chosen for revision in summary["revisions"]}, key=int),
+            "revisions": sorted({revision for summary in chosen for revision in summary["revisions"]}, key=_revision_sort_key),
             "without_revisions": [summary["id"] for summary in chosen if not summary["revisions"]],
             "unfinished": unfinished_in(db, version.id) if version.status in UNRELEASED_VERSIONS else [],
         },
@@ -1258,7 +1272,7 @@ def release_version(db: Session, who: Actor, version_id: str, *, notes: str = ""
         _follow_steps(db, who, item)
     record(db, who, "version.released", version=version.id, body=_prose(notes, "发布说明"), data={
         "items": [{"id": item.id, "title": item.title, "revisions": listed[item.id]["revisions"]} for item in chosen],
-        "revisions": sorted({revision for summary in listed.values() for revision in summary["revisions"]}, key=int),
+        "revisions": sorted({revision for summary in listed.values() for revision in summary["revisions"]}, key=_revision_sort_key),
     })
     return version_detail(db, version.id)
 
@@ -1610,7 +1624,7 @@ def remove_revision(db: Session, who: Actor, item_id: str, revision: str) -> dic
     number = _revision_numbers([revision])[0]
     row = db.get(Revision, (item.id, number))
     if row is None:
-        raise Refused(f"{item.id} 没有登记 r{number}", 404)
+        raise Refused(f"{item.id} 没有登记 {vcs.format_revision(number)}", 404)
     db.delete(row)
     db.flush()
     item.updated_at = now()

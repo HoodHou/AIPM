@@ -46,8 +46,8 @@
 | 工具 | 主要参数 | 说明 |
 | --- | --- | --- |
 | `get_version` | 可选 `version`、`released` | 查询单个版本详情或列出活跃版本；`released=true` 同时包含已暂停/已发布/已复盘版本 |
-| `get_merge_list` | `version` | 查看版本已勾选工作项的 SVN 修订号、合并指令 `command`、合并前检查 `findings` 与分支核验状态 |
-| `find_commits` | 可选 `state`、`author`、`query`、`limit` | 查看开发分支 SVN 提交及工作项关联状态（`unlinked`/`linked`/`ignored`/`all`） |
+| `get_merge_list` | `version` | 查看版本已勾选工作项的 Git/SVN 提交、合并指令 `command`（`git cherry-pick ...` 或 `合并r...`）、合并前检查 `findings` 与分支核验状态 |
+| `find_commits` | 可选 `state`、`author`、`query`、`limit` | 查看开发分支 Git/SVN 提交及工作项关联状态（`unlinked`/`linked`/`ignored`/`all`） |
 | `create_version` | `label`、`kind`，可选 `batch`、`starts_on`、`freezes_at`、`planned_on`、`scheduled`、`notes` | 新建版本（`release` / `hotfix` / `test` / `unversioned`，仅管理者） |
 | `edit_version` | `version` 及待修改字段，可选 `stage`、`reason` | 编辑版本信息或推进/暂停/恢复阶段（仅管理者；发布不在此处） |
 | `get_pipeline` | 可选 `pipeline`、`archived`、`revision` | 列出管线或查看管线步骤、在途进度与历史版本留底 |

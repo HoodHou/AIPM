@@ -16,7 +16,7 @@ from pydantic import Field, ValidationError, ValidatorFunctionWrapHandler, WrapV
 from pydantic_core import PydanticCustomError
 from sqlalchemy.orm import Session
 
-from hub import commits, learning, merging, pipelines, planning, presence, settings, skill_changes, skills, svn
+from hub import commits, learning, merging, pipelines, planning, presence, settings, skill_changes, skills, svn, vcs
 from hub.people import Actor, Identify, Refused, acting, resolve_member
 from hub.planning import Subitem
 from hub.skill_changes import SkillChangeIn
@@ -621,12 +621,12 @@ def register(server: MCPServer, identify: Identify) -> None:
     def get_merge_list(
         ctx: Context, version: Annotated[str, Field(description="版本编号，如 V-3")],
     ) -> dict[str, Any]:
-        """读一个版本的合并清单：勾进发布清单的工作项、它们的 SVN 修订号、合并指令 command，以及合并前检查发现的问题 findings（stop 是会导致合并失败的阻断项，warn 是风险提示，info 是提示）。已发布版本的清单为空，实际发布内容用 get_version 查看。勾选和发布只由人在网页上做。"""
+        """读一个版本的合并清单：勾进发布清单的工作项、它们的 Git/SVN 修订号、合并指令 command，以及合并前检查发现的问题 findings（stop 是会导致合并失败的阻断项，warn 是风险提示，info 是提示）。已发布版本的清单为空，实际发布内容用 get_version 查看。勾选和发布只由人在网页上做。"""
         who = caller(identify, ctx)
         try:
             with acting(who) as db:
                 wanted = merging.selected_revisions(db, version)
-            seen = merging.look(svn.source(), wanted)
+            seen = merging.look(vcs.active(), wanted)
             with acting(who) as db:
                 return merging.merge_list(db, version, seen)
         except Refused as refusal:
@@ -638,13 +638,13 @@ def register(server: MCPServer, identify: Identify) -> None:
         state: Annotated[Literal["unlinked", "linked", "ignored", "all"], Field(
             description="unlinked 还没挂到工作项的（默认）、linked 已挂上的、ignored 管理者忽略的、all 全部",
         ), argument_hint("提交状态可用：unlinked、linked、ignored、all")] = "unlinked",
-        author: Annotated[str, Field(description="只看这个 SVN 账号的提交")] = "",
-        query: Annotated[str, Field(description="在提交说明、账号和修订号里找")] = "",
+        author: Annotated[str, Field(description="只看这个提交人的提交")] = "",
+        query: Annotated[str, Field(description="在提交说明、提交人和修订号/哈希里找")] = "",
         limit: Annotated[int, Field(ge=1, le=200, description="最多返回多少个提交，1 到 200 个")] = 30,
     ) -> dict[str, Any]:
-        """看平台从开发服读到的 SVN 提交。平台按提交说明里的工作项编号自动登记修订号。
+        """看平台从开发分支读到的 Git 或 SVN 提交。平台按提交说明里的工作项编号自动登记修订号。
         unlinked 包括没写编号的提交，也包括写了编号却未能登记到工作项的提交，原因见 note。
-        找到对应工作项后，可用 update_task 的 revisions 补登。svn.configured 为 false 表示平台没连 SVN。"""
+        找到对应工作项后，可用 update_task 的 revisions 补登。vcs.configured（兼容 svn.configured）为 false 表示平台未连代码仓库。"""
         who = caller(identify, ctx)
         try:
             commits.refresh()

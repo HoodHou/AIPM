@@ -10,11 +10,24 @@ export const session = {
   me: null,
   members: [],
   tags: [],
-  platform: {name: 'AIPM 研发平台', itemPrefix: 'TASK'},
+  platform: {name: 'AIPM 研发平台', itemPrefix: 'TASK', vcs: ''},
 };
 export const platformName = () => session.platform?.name || 'AIPM 研发平台';
 export const itemPrefix = () => session.platform?.itemPrefix || 'TASK';
 export const exampleItem = (n = 12) => `${itemPrefix()}-${n}`;
+export const isGitSha = value => {
+  const raw = String(value ?? '').trim();
+  if (!/^[0-9a-fA-F]{7,64}$/.test(raw)) return false;
+  return raw.length === 40 || raw.length === 64 || /[a-fA-F]/.test(raw) || raw.startsWith('0');
+};
+export const formatRevision = (value, {short = true} = {}) => {
+  const raw = String(value ?? '').trim();
+  if (isGitSha(raw)) {
+    const lower = raw.toLowerCase();
+    return short && lower.length > 8 ? lower.slice(0, 8) : lower;
+  }
+  return 'r' + raw;
+};
 // open 打开一个工作项；changed 在数据改动后让当前页面和抽屉重新取数；overview 共享工作台已取回的总览数据避免重复请求。由 app.js 接上。
 // seen 记下刚看过的工作项或版本（{kind, id, title}），给「最近访问」用。由 command.js 接上。
 export const hooks = {open() {}, changed() {}, seen() {}, overview() {}};
@@ -243,24 +256,28 @@ export const card = (title, ...children) =>
   h('section', {class: 'card'}, title ? h('div', {class: 'card-title'}, title) : null, children);
 
 export const count = number => h('span', {class: 'count'}, number);
-export const revisionList = revisions => revisions.map(revision => 'r' + revision).join(' ');
+export const revisionList = revisions => revisions.map(revision => formatRevision(revision)).join(' ');
 
 function openRevisionsDialog(revisions) {
-  const joined = revisions.map(r => 'r' + r).join(' ');
-  const csv = revisions.map(r => 'r' + r).join(',');
+  const joined = revisions.map(r => formatRevision(r)).join(' ');
+  const csv = revisions.map(r => formatRevision(r)).join(',');
   const box = h('dialog', {class: 'rev-dialog', onclick: event => {
     if (event.target === box) box.close();
   }},
     h('div', {class: 'panel'},
       h('div', {class: 'head'},
-        h('h2', {class: 'grow'}, `SVN 修订号（共 ${revisions.length} 个）`),
+        h('h2', {class: 'grow'}, `提交修订号（共 ${revisions.length} 个）`),
         h('button', {type: 'button', class: 'btn mini', onclick: () => copy(joined, '修订号列表')}, '空格复制'),
         h('button', {type: 'button', class: 'btn mini', onclick: () => copy(csv, '合并格式')}, '逗号复制'),
         h('button', {type: 'button', class: 'btn mini ghost', onclick: () => box.close()}, '关闭')),
-      h('div', {class: 'rev-dialog-grid'}, revisions.map(r => h('button', {
-        type: 'button', class: 'rev-chip click', title: `复制 r${r}`,
-        onclick: () => copy('r' + r, `r${r}`),
-      }, 'r' + r)))));
+      h('div', {class: 'rev-dialog-grid'}, revisions.map(r => {
+        const label = formatRevision(r);
+        const full = formatRevision(r, {short: false});
+        return h('button', {
+          type: 'button', class: 'rev-chip click', title: `复制 ${full}`,
+          onclick: () => copy(full, label),
+        }, label);
+      }))));
   box.addEventListener('close', () => box.remove());
   document.body.append(box);
   box.showModal();
@@ -271,20 +288,20 @@ function openRevisionsDialog(revisions) {
 export function revisionCell(revisions, {empty = true, interactive = true} = {}) {
   const list = revisions || [];
   if (!list.length) return empty ? h('span', {class: 'faint'}, '—') : null;
-  const full = list.map(r => 'r' + r).join(' ');
+  const full = list.map(r => formatRevision(r, {short: false})).join(' ');
   if (list.length <= 2) {
-    return h('span', {class: 'rev-cell', title: full}, list.map(r => h('span', {class: 'rev-chip'}, 'r' + r)));
+    return h('span', {class: 'rev-cell', title: full}, list.map(r => h('span', {class: 'rev-chip'}, formatRevision(r))));
   }
-  const span = `r${list[0]}…r${list[list.length - 1]}`;
+  const span = `${formatRevision(list[0])}…${formatRevision(list[list.length - 1])}`;
   if (!interactive) {
     return h('span', {
       class: 'rev-cell rev-summary',
-      title: `共 ${list.length} 个修订号：\n${full}`,
+      title: `共 ${list.length} 个提交：\n${full}`,
     }, h('span', {class: 'rev-chip'}, span), h('span', {class: 'rev-count'}, String(list.length)));
   }
   return h('button', {
     type: 'button', class: 'rev-cell rev-summary',
-    title: `共 ${list.length} 个修订号（点击查看/复制全部）：\n${full}`,
+    title: `共 ${list.length} 个提交（点击查看/复制全部）：\n${full}`,
     onclick: event => {
       event.stopPropagation();
       event.preventDefault();
@@ -654,10 +671,10 @@ export function timeline(events, {withItem = true} = {}) {
       h('time', {title: fullTime(event.at)}, stamp(event.at)),
       h('div', null,
         h('div', {class: 'say row'},
-          // 平台自己从 SVN 或服务端 Git 读来的事没有操作者，写提交人。
+          // 平台自己从 Git 或 SVN 读来的事没有操作者，写提交人。
           event.actor ? personChip(event.actor)
             : h('span', {class: 'chip machine'},
-              [event.via === 'git' ? '服务端 Git' : 'SVN', data.author].filter(Boolean).join(' · ')),
+              [event.via === 'git' ? 'Git' : 'SVN', data.author].filter(Boolean).join(' · ')),
           event.via === 'mcp' || agent ? agentChip(agent) : null,
           opening ? machineChip(data.machine) : null,
           h('span', null, sentence(event)),

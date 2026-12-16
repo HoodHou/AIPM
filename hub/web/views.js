@@ -5,7 +5,7 @@ import {ask, code, copy, failed, fill, fullTime, h, keycap, loading, panel, sele
 import {markdown} from './md.js';
 import {
   ACTIVE_VERSIONS, BEFORE_RELEASE, CRAFTS, ITEM_STATUSES, OPEN_SCOPE, PAUSED_VERSIONS, STAGES, act, agentChip, agentName, fromCli, canReview, canWrite, card,
-  count, editItem, editVersion, exampleItem, flags, hands, hooks, isAdmin, isContainer, itemButton, itemLine, keep, kept, kindTag,
+  count, editItem, editVersion, exampleItem, flags, formatRevision, hands, hooks, isAdmin, isContainer, itemButton, itemLine, keep, kept, kindTag,
   loadMembers, loadTags, machineChip, manageTagsDialog, manages, memberOptions, page, personChip, platformName, revisionCell, revisionList, session,
   skillChangeList, skillLink, spread, stageTag, statusTag, table, tagBadge, tagPills, timeline, versionTag, viaChip,
 } from './parts.js';
@@ -503,7 +503,8 @@ function mergeList(merge, chosen) {
       chosen.revisions.length ? h('span', {class: 'revlist'}, revisionList(chosen.revisions)) : null,
     ];
   }
-  const svn = merge.svn;
+  const vcsInfo = merge.vcs || merge.svn;
+  const vcsName = vcsInfo.kind === 'git' ? 'Git' : vcsInfo.kind === 'svn' ? 'SVN' : '代码仓库';
   return [
     merge.findings.length ? h('ul', {class: 'list findings'}, merge.findings.map(finding => {
       const [style, label] = FINDING_STYLE[finding.level] || FINDING_STYLE.info;
@@ -518,11 +519,12 @@ function mergeList(merge, chosen) {
       ? [
         code(merge.command, '合并指令'),
         h('div', {class: 'row'},
-          h('button', {class: 'btn mini', onclick: () => copy(merge.spec, '修订号')}, '只复制修订号'))]
-      : h('div', {class: 'small faint'}, '没有要合并的修订号'),
-    // 没问过 SVN 时要说一声，不然会以为上面已经是全部问题。
-    svn.connected ? null : h('div', {class: 'small faint'},
-      svn.configured ? `${svn.error}。只查了平台里登记的内容` : '没连 SVN，只查了平台里登记的内容'),
+          h('button', {class: 'btn mini', onclick: () => copy(merge.spec, vcsInfo.kind === 'git' ? '提交哈希' : '修订号')},
+            vcsInfo.kind === 'git' ? '只复制提交哈希' : '只复制修订号'))]
+      : h('div', {class: 'small faint'}, vcsInfo.single_branch ? '单分支模式不生成 cherry-pick 指令' : '没有要合并的提交'),
+    // 没连代码仓库时要说一声，不然会以为上面已经是全部问题。
+    vcsInfo.connected ? null : h('div', {class: 'small faint'},
+      vcsInfo.configured ? `${vcsInfo.error}。只查了平台里登记的内容` : `未连 ${vcsName}，只查了平台里登记的内容`),
   ];
 }
 
@@ -858,8 +860,9 @@ async function linkCommit(commit) {
     toast('没有可以挂的工作项', true);
     return;
   }
+  const revLabel = formatRevision(commit.revision);
   const linked = await ask({
-    title: `r${commit.revision} 挂到工作项`, intro: commit.summary, submitLabel: '挂上',
+    title: `${revLabel} 挂到工作项`, intro: commit.summary, submitLabel: '挂上',
     fields: [{
       name: 'item', label: '工作项', kind: 'select', required: true,
       options: candidates.map(item => [item.id, `${item.id} ${item.title}`]),
@@ -869,12 +872,12 @@ async function linkCommit(commit) {
   if (linked) hooks.changed();
 }
 
-// 平台从开发服读到的提交。说明里写了工作项编号的已经自己挂上了；没写的在这里挂，或者由管理者忽略。
+// 平台从开发分支读到的提交。说明里写了工作项编号的已经自己挂上了；没写的在这里挂，或者由管理者忽略。
 function commitTable(commits) {
   const boss = manages();
   const set = (commit, action) => () => act(() => post(path('commits', commit.revision, action)));
-  return table(['修订号', '提交人', '时间', '说明', '文件', ''], commits.map(commit => h('tr', null,
-    h('td', null, h('span', {class: 'id'}, 'r' + commit.revision)),
+  return table(['修订号 / Commit', '提交人', '时间', '说明', '文件', ''], commits.map(commit => h('tr', null,
+    h('td', null, h('span', {class: 'id', title: formatRevision(commit.revision, {short: false})}, formatRevision(commit.revision))),
     h('td', null, commit.author ? h('span', {class: 'chip'}, commit.author) : null),
     h('td', null, commit.at ? since(commit.at) : null),
     h('td', {class: 'wide'}, h('div', {class: 'stack tight'},
@@ -1441,40 +1444,43 @@ export function items() {
     // 只在看全部未关联提交时给「全部忽略」，这样忽略掉的就是眼前列出来的这些。
     const everything = state.value === 'unlinked' && !author.value && !search.value.trim();
     ignoreAll.hidden = !(manages() && everything && data.commits.length);
+    const vcsInfo = data.vcs || data.svn;
+    const vcsName = vcsInfo.kind === 'git' ? 'Git' : vcsInfo.kind === 'svn' ? 'SVN' : '代码仓库';
     ignoreAll.onclick = async () => {
       const newest = data.commits[0].revision;
       const ignored = await ask({
-        title: '全部忽略', intro: `r${newest} 及更早的 ${data.counts.unlinked} 个未关联提交不再列出，之后可以在「已忽略」里恢复。`,
+        title: '全部忽略', intro: `${formatRevision(newest)} 及更早的 ${data.counts.unlinked} 个未关联提交不再列出，之后可以在「已忽略」里恢复。`,
         submitLabel: '忽略', submit: () => post('/commits/ignore', {through: newest}),
       });
       if (ignored) hooks.changed();
     };
-    const retrySvn = h('button', {
+    const retryVcs = h('button', {
       type: 'button', class: 'btn mini',
       onclick: async () => {
-        retrySvn.disabled = true;
-        retrySvn.textContent = '重连中…';
+        retryVcs.disabled = true;
+        retryVcs.textContent = '重连中…';
         try {
           const fresh = await get('/commits', {
             state: state.value, author: author.value, q: search.value.trim(), limit: 200, force: true,
           });
           delete fresh.svn.checked_at;
+          if (fresh.vcs) delete fresh.vcs.checked_at;
           shown = JSON.stringify(fresh);
           drawCommits(fresh);
-          if (fresh.svn.connected) toast('SVN 已恢复连接');
+          if ((fresh.vcs || fresh.svn).connected) toast(`${vcsName} 已恢复连接`);
         } catch (err) {
           toast(err.message, true);
         } finally {
-          retrySvn.disabled = false;
-          retrySvn.textContent = '重试连接';
+          retryVcs.disabled = false;
+          retryVcs.textContent = '重试连接';
         }
       },
     }, '重试连接');
     fill(results,
-      data.svn.configured ? null : h('div', {class: 'empty'}, '没连 SVN'),
-      data.svn.configured && !data.svn.connected && data.svn.error
-        ? h('div', {class: 'banner bad failed'}, h('span', null, data.svn.error), retrySvn) : null,
-      data.commits.length ? commitTable(data.commits) : data.svn.configured ? none() : null,
+      vcsInfo.configured ? null : h('div', {class: 'empty'}, '未连接代码仓库（可配置 Git 或 SVN）'),
+      vcsInfo.configured && !vcsInfo.connected && vcsInfo.error
+        ? h('div', {class: 'banner bad failed'}, h('span', null, vcsInfo.error), retryVcs) : null,
+      data.commits.length ? commitTable(data.commits) : vcsInfo.configured ? none() : null,
       data.commits.length >= 200 ? h('div', {class: 'small faint'}, '只显示前 200 条') : null);
   }
 
@@ -1485,8 +1491,9 @@ export function items() {
       if (layout === 'commits') {
         const data = await get('/commits', {state: state.value, author: author.value, q: search.value.trim(), limit: 200});
         if (turn !== serial) return;
-        svn = !!data.svn.configured;
+        svn = !!(data.vcs || data.svn).configured;
         delete data.svn.checked_at; // 查的时刻每次都不同，留着它页面会为了一个不显示的时间反复重画。
+        if (data.vcs) delete data.vcs.checked_at;
         const text = JSON.stringify(data);
         if (quiet && text === shown) return;
         shown = text;
@@ -2673,7 +2680,7 @@ const TOOLS = [
   ['版本和管线', [
     ['get_version', '读版本的范围和进度'],
     ['get_merge_list', '读版本的合并指令和合并前检查'],
-    ['find_commits', '看开发服上的 SVN 提交，哪些还没挂到工作项'],
+    ['find_commits', '看开发分支上的 Git / SVN 提交，哪些还没挂到工作项'],
     ['create_version', '新建版本（管理者）'],
     ['edit_version', '修改版本和阶段（管理者）'],
     ['get_pipeline', '读管线和生产进度'],

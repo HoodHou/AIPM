@@ -6,7 +6,7 @@ import {ask, copy, failed, fill, h, loading, since, stamp, toast} from './ui.js'
 import {documentView, markdown} from './md.js';
 import {diffViewer, downloadText, looksLikeDiff} from './diff.js';
 import {
-  agentChip, canEdit, canReview, canWrite, card, count, editItem, hands, hooks, isContainer, itemButton, lessonList,
+  agentChip, canEdit, canReview, canWrite, card, count, editItem, formatRevision, hands, hooks, isContainer, itemButton, lessonList,
   loadTags, manages, memberOptions, personChip, processLine, session, skillChangeList, skillLink, statusTag,
   tagBadge, tagInputField, timeline, versionTag,
 } from './parts.js';
@@ -228,7 +228,8 @@ export function itemView(id, {loaded = null} = {}) {
           {name: 'changes', label: '改动说明', kind: 'area', rows: 3},
           {name: 'diff', label: '代码补丁 .diff（可选）', kind: 'area', rows: 5,
             placeholder: '粘贴 git diff / svn diff，也可点击顶部「上传 .diff」或通过远端 curl 上传'},
-          {name: 'revisions', label: 'SVN 修订号', hint: '可之后补登', kind: 'words', placeholder: 'r48213 r48220'},
+          {name: 'revisions', label: '提交修订号 / Commit', hint: '可之后补登', kind: 'words',
+            placeholder: session.platform?.vcs === 'git' ? 'a1b2c3d e4f5a6b' : 'a1b2c3d 或 r48213'},
           {name: 'lessons', label: '经验', hint: LESSON_HINT, kind: 'lines', rows: 2},
         ],
         submit: values => post(`${base}/submit`, values),
@@ -302,8 +303,9 @@ export function itemView(id, {loaded = null} = {}) {
     }
     if (['doing', 'reviewing', 'done'].includes(item.status) && (mine || boss) && !container) {
       add('登记修订号', () => form({
-        title: `登记 ${item.id} 的 SVN 修订号`, submitLabel: '登记',
-        fields: [{name: 'revisions', label: '修订号', kind: 'words', required: true, placeholder: 'r48213 r48220'}],
+        title: `登记 ${item.id} 的提交修订号`, submitLabel: '登记',
+        fields: [{name: 'revisions', label: '修订号 / Commit 哈希', kind: 'words', required: true,
+          placeholder: session.platform?.vcs === 'git' ? 'a1b2c3d e4f5a6b' : 'a1b2c3d 或 r48213'}],
         submit: values => post(`${base}/revisions`, values),
       }), '', {minor: true});
     }
@@ -907,26 +909,30 @@ export function itemView(id, {loaded = null} = {}) {
         processLine(made.process),
       ] : null,
       h('div', {class: 'revs'},
-        h('span', {class: 'small muted'}, 'SVN 修订号'),
+        h('span', {class: 'small muted'}, '提交修订号'),
         item.revisions.length
-          ? item.revisions.map(revision => h('span', {class: 'rev'}, 'r' + revision, removable
-            ? h('button', {
-              title: `移除 r${revision}`,
-              'aria-label': `移除修订号 r${revision}`,
-              onclick: async () => {
-                const removed = await ask({
-                  title: `移除修订号 r${revision}`,
-                  intro: `确定从 ${item.id} 移除 SVN 修订号 r${revision}？移除后可随时重新登记。`,
-                  submitLabel: '移除', danger: true,
-                  submit: () => del(`${base}/revisions/${revision}`),
-                });
-                if (removed) {
-                  toast(`已移除 r${revision}`);
-                  hooks.changed();
-                }
-              },
-            }, '×')
-            : h('span', null, ' ')))
+          ? item.revisions.map(revision => {
+            const label = formatRevision(revision);
+            const full = formatRevision(revision, {short: false});
+            return h('span', {class: 'rev', title: full}, label, removable
+              ? h('button', {
+                title: `移除 ${full}`,
+                'aria-label': `移除修订号 ${label}`,
+                onclick: async () => {
+                  const removed = await ask({
+                    title: `移除提交 ${label}`,
+                    intro: `确定从 ${item.id} 移除提交记录 ${full}？移除后可随时重新登记。`,
+                    submitLabel: '移除', danger: true,
+                    submit: () => del(`${base}/revisions/${encodeURIComponent(revision)}`),
+                  });
+                  if (removed) {
+                    toast(`已移除 ${label}`);
+                    hooks.changed();
+                  }
+                },
+              }, '×')
+              : h('span', null, ' '));
+          })
           : h('span', {class: 'small faint'}, '未登记')));
   }
 

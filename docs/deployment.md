@@ -51,7 +51,9 @@ cp deploy/env.example .local/env
 - `AIPM_TLS_CERT`、`AIPM_TLS_KEY`：证书与私钥路径。
 - `AIPM_SKILLS_DIR`：建议指向仓库外部目录（例如 `/srv/aipm-data/skills`），避免升级拉代码时与网页采纳的技能修改冲突。首次部署可先复制示例技能：`cp -r skills /srv/aipm-data/skills`。
 - `AIPM_BACKUP_DIR`：备份目录，建议位于独立磁盘或挂载卷。
-- 可选 SVN 联动：设置 `AIPM_SVN_DEV`、`AIPM_SVN_BASE` 等参数。
+- 可选 Git / SVN 只读联动：
+  - Git：设置 `AIPM_GIT_REPO`（本地目录或远程 URL）、`AIPM_GIT_DEV`（默认 `main`）及可选 `AIPM_GIT_BASE`（稳定分支），如需认证可配 `AIPM_GIT_TOKEN_FILE` 或 `AIPM_GIT_SSH_KEY`。
+  - SVN：设置 `AIPM_SVN_DEV`、`AIPM_SVN_BASE` 等参数。
 
 > 当 `AIPM_BIND` 监听非本机地址时，如果未配置 HTTPS 或未填写 `AIPM_PUBLIC_URL`，平台会主动拒绝启动并给出提示。
 

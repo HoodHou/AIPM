@@ -26,6 +26,7 @@ async function loadPlatform() {
       session.platform = {
         name: String(info.name || '').trim() || 'AIPM 研发平台',
         itemPrefix: String(info.item_prefix || '').trim() || 'TASK',
+        vcs: String(info.vcs || '').trim(),
       };
     }
   } catch {

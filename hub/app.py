@@ -18,8 +18,8 @@ from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from hub import (
-    VERSION, api, attachment_routes, attachments, commits, pipeline_routes, presence, public,
-    settings, skills, svn, tools,
+    VERSION, api, attachment_routes, attachments, commits, git_vcs, pipeline_routes, presence, public,
+    settings, skills, svn, tools, vcs,
 )
 from hub.db import database_ready
 from hub.people import Identify, Refused, gate
@@ -82,7 +82,7 @@ def _scan_commits(stop: threading.Event) -> None:
         try:
             commits.scan()
         except Exception:
-            logging.getLogger("hub.commits").exception("读取 SVN 提交时出错，下次会再试")
+            logging.getLogger("hub.commits").exception("读取代码提交时出错，下次会再试")
         delay = commits.RETRY if commits.status()["error"] else commits.EVERY
         if stop.wait(delay):
             return
@@ -135,7 +135,7 @@ def create_app() -> FastAPI:
         async with server.session_manager.run():
             stop = threading.Event()
             workers: list[threading.Thread] = []
-            if svn.source() is not None:
+            if git_vcs.source() is not None or svn.source() is not None:
                 scanner = threading.Thread(target=_scan_commits, args=(stop,), name="hub.commits", daemon=True)
                 scanner.start()
                 workers.append(scanner)
@@ -168,6 +168,7 @@ def create_app() -> FastAPI:
             "service": "aipm-hub",
             "name": settings.platform_name(),
             "item_prefix": settings.item_prefix(),
+            "vcs": vcs.kind(),
             "version": VERSION,
             "status": "ok",
         }
